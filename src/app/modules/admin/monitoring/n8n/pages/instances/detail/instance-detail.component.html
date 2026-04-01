@@ -1,0 +1,203 @@
+<div class="flex min-w-0 flex-auto flex-col">
+
+    <!-- Loading -->
+    @if (isLoading) {
+        <div class="flex flex-auto items-center justify-center py-20">
+            <mat-progress-spinner [diameter]="40" [mode]="'indeterminate'"></mat-progress-spinner>
+        </div>
+    }
+
+    @if (!isLoading && instance) {
+
+        <!-- Header -->
+        <div class="bg-card flex flex-0 flex-wrap items-start gap-4 border-b p-6 dark:bg-transparent sm:px-10">
+            <div class="flex flex-auto flex-col">
+                <div class="flex items-center gap-2">
+                    <a class="text-secondary hover:text-default text-sm font-medium" [routerLink]="['/monitoring/n8n/instances']">Instancias</a>
+                    <mat-icon class="text-secondary icon-size-4" svgIcon="heroicons_solid:chevron-right"></mat-icon>
+                    <span class="text-secondary text-sm">{{ instance.name }}</span>
+                </div>
+                <div class="mt-1 flex items-center gap-3">
+                    <h1 class="text-3xl font-bold leading-tight tracking-tight">{{ instance.name }}</h1>
+                    <app-n8n-status-badge [status]="instance.connectionStatus"></app-n8n-status-badge>
+                </div>
+                <div class="text-secondary mt-1 text-sm">{{ instance.baseUrl }}</div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button
+                    mat-stroked-button
+                    [disabled]="isSyncing"
+                    (click)="sync()"
+                >
+                    @if (isSyncing) {
+                        <mat-progress-spinner [diameter]="16" [mode]="'indeterminate'" class="mr-2"></mat-progress-spinner>
+                        Sincronizando...
+                    } @else {
+                        <mat-icon [svgIcon]="'heroicons_outline:arrow-path'"></mat-icon>
+                        <span class="ml-2">Sincronizar</span>
+                    }
+                </button>
+                <a mat-flat-button [color]="'primary'" [routerLink]="['/monitoring/n8n/instances', instance.id, 'edit']">
+                    <mat-icon [svgIcon]="'heroicons_outline:pencil-square'"></mat-icon>
+                    <span class="ml-2">Editar</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="flex-auto p-6 sm:p-10">
+
+            <!-- Info + Health cards -->
+            <div class="mb-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                <app-n8n-metric-card
+                    label="Total Workflows"
+                    [value]="instance.totalWorkflows"
+                    icon="heroicons_outline:squares-2x2"
+                    iconBgClass="bg-blue-100 dark:bg-blue-900"
+                    iconColorClass="text-blue-600 dark:text-blue-400"
+                ></app-n8n-metric-card>
+                <app-n8n-metric-card
+                    label="Activos"
+                    [value]="instance.activeWorkflows"
+                    icon="heroicons_outline:play-circle"
+                    iconBgClass="bg-green-100 dark:bg-green-900"
+                    iconColorClass="text-green-600 dark:text-green-400"
+                ></app-n8n-metric-card>
+                <app-n8n-metric-card
+                    label="Inactivos"
+                    [value]="instance.inactiveWorkflows"
+                    icon="heroicons_outline:pause-circle"
+                    iconBgClass="bg-gray-100 dark:bg-gray-700"
+                    iconColorClass="text-gray-600 dark:text-gray-400"
+                ></app-n8n-metric-card>
+                <app-n8n-metric-card
+                    label="Con errores"
+                    [value]="instance.errorWorkflows"
+                    icon="heroicons_outline:exclamation-circle"
+                    iconBgClass="bg-red-100 dark:bg-red-900"
+                    iconColorClass="text-red-600 dark:text-red-400"
+                ></app-n8n-metric-card>
+            </div>
+
+            <div class="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
+
+                <!-- Instance info -->
+                <div class="bg-card col-span-1 rounded-2xl p-6 shadow">
+                    <h2 class="mb-4 font-semibold">Información de la instancia</h2>
+                    <div class="flex flex-col gap-3 text-sm">
+                        <div class="flex justify-between">
+                            <span class="text-secondary">Ambiente</span>
+                            <span class="font-medium">{{ getEnvLabel() }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-secondary">Versión n8n</span>
+                            <span class="font-medium">{{ instance.n8nVersion }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-secondary">Monitoreo</span>
+                            <span [ngClass]="instance.isActive ? 'text-green-600' : 'text-gray-500'" class="font-medium">
+                                {{ instance.isActive ? 'Activo' : 'Inactivo' }}
+                            </span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-secondary">Auto-sync</span>
+                            <span class="font-medium">{{ instance.autoSync ? 'Sí (' + instance.syncIntervalMinutes + 'min)' : 'No' }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-secondary">Última sync</span>
+                            <span class="font-medium">{{ instance.lastSyncAt | date: 'dd/MM/yy HH:mm' }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-secondary">Registrada</span>
+                            <span class="font-medium">{{ instance.createdAt | date: 'dd/MM/yyyy' }}</span>
+                        </div>
+                    </div>
+                    @if (instance.description) {
+                        <div class="mt-4 border-t pt-4">
+                            <div class="text-secondary mb-1 text-xs font-medium uppercase tracking-wider">Descripción</div>
+                            <p class="text-secondary text-sm">{{ instance.description }}</p>
+                        </div>
+                    }
+                </div>
+
+                <!-- Health summary -->
+                <div class="bg-card col-span-1 rounded-2xl p-6 shadow">
+                    <h2 class="mb-4 font-semibold">Salud general</h2>
+                    <div class="mb-4 flex flex-col items-center justify-center">
+                        <div class="relative flex h-32 w-32 items-center justify-center">
+                            <div
+                                class="flex h-32 w-32 items-center justify-center rounded-full text-3xl font-bold"
+                                [ngClass]="instance.errorWorkflows === 0
+                                    ? 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300'
+                                    : instance.errorWorkflows <= 2
+                                    ? 'bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300'
+                                    : 'bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300'"
+                            >
+                                <mat-icon
+                                    class="icon-size-12"
+                                    [svgIcon]="instance.errorWorkflows === 0
+                                        ? 'heroicons_solid:check-circle'
+                                        : instance.errorWorkflows <= 2
+                                        ? 'heroicons_solid:exclamation-triangle'
+                                        : 'heroicons_solid:x-circle'"
+                                ></mat-icon>
+                            </div>
+                        </div>
+                        <div class="mt-4 text-center">
+                            <div class="text-2xl font-bold">
+                                {{ instance.errorWorkflows === 0 ? 'Óptimo' : instance.errorWorkflows <= 2 ? 'Con alertas' : 'Crítico' }}
+                            </div>
+                            <div class="text-secondary text-sm">
+                                {{ instance.activeWorkflows }}/{{ instance.totalWorkflows }} workflows activos
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between rounded-xl bg-gray-50 p-3 dark:bg-gray-800">
+                        <span class="text-secondary text-sm">Tasa de workflows activos</span>
+                        <span class="font-semibold">{{ getSuccessRate() | percent: '1.0-0' }}</span>
+                    </div>
+                </div>
+
+                <!-- Alerts -->
+                <div class="bg-card col-span-1 rounded-2xl p-6 shadow">
+                    <div class="mb-4 flex items-center justify-between">
+                        <h2 class="font-semibold">Alertas recientes</h2>
+                        @if (alerts.length > 0) {
+                            <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-xs font-bold text-white">
+                                {{ alerts.length }}
+                            </span>
+                        }
+                    </div>
+                    @if (alerts.length === 0) {
+                        <div class="flex flex-col items-center justify-center py-6 text-center">
+                            <mat-icon class="text-hint icon-size-10 mb-2" svgIcon="heroicons_outline:bell-slash"></mat-icon>
+                            <div class="text-secondary text-sm">Sin alertas activas</div>
+                        </div>
+                    }
+                    <div class="flex flex-col gap-3">
+                        @for (alert of alerts; track alert.id) {
+                            <div class="flex items-start gap-3 rounded-xl p-3" [ngClass]="getSeverityClass(alert.severity)">
+                                <mat-icon class="mt-0.5 icon-size-4 shrink-0" [svgIcon]="getSeverityIcon(alert.severity)"></mat-icon>
+                                <div class="min-w-0">
+                                    <div class="text-sm font-medium truncate">{{ alert.title }}</div>
+                                    <div class="mt-0.5 text-xs opacity-80">{{ alert.createdAt | date: 'dd/MM HH:mm' }}</div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabs: Workflows -->
+            <div class="bg-card rounded-2xl shadow">
+                <mat-tab-group [animationDuration]="'200ms'">
+                    <mat-tab label="Workflows">
+                        <div class="p-4">
+                            <app-n8n-instance-workflows [instanceId]="instance.id"></app-n8n-instance-workflows>
+                        </div>
+                    </mat-tab>
+                </mat-tab-group>
+            </div>
+
+        </div>
+    }
+</div>

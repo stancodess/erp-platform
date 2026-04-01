@@ -1,0 +1,206 @@
+<div class="flex min-w-0 flex-auto flex-col">
+
+    <!-- Header -->
+    <div class="bg-card flex flex-0 items-center border-b p-6 dark:bg-transparent sm:px-10">
+        <div class="flex flex-auto flex-col">
+            <div class="flex items-center gap-2">
+                <mat-icon class="text-secondary icon-size-5" svgIcon="heroicons_outline:cog-6-tooth"></mat-icon>
+                <div class="text-secondary text-sm font-medium">Monitoreo / N8N</div>
+            </div>
+            <h1 class="mt-1 text-3xl font-bold leading-tight tracking-tight">Configuración de Monitoreo</h1>
+            <div class="text-secondary mt-1 text-sm">
+                Administra las preferencias globales del módulo de monitoreo N8N.
+            </div>
+        </div>
+    </div>
+
+    @if (isLoading) {
+        <div class="flex flex-auto justify-center py-20">
+            <mat-progress-spinner [diameter]="40" [mode]="'indeterminate'"></mat-progress-spinner>
+        </div>
+    }
+
+    @if (!isLoading) {
+        <div class="flex-auto p-6 sm:p-10">
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+
+                <!-- Stats panel -->
+                @if (summary) {
+                    <div class="lg:col-span-1">
+                        <div class="bg-card sticky top-8 rounded-2xl p-6 shadow">
+                            <h2 class="mb-4 font-semibold">Estado del módulo</h2>
+                            <div class="flex flex-col gap-4">
+                                <div class="flex items-center justify-between rounded-xl bg-gray-50 p-3 dark:bg-gray-800">
+                                    <div class="flex items-center gap-2">
+                                        <mat-icon class="icon-size-5 text-blue-600" svgIcon="heroicons_outline:server"></mat-icon>
+                                        <span class="text-sm">Instancias totales</span>
+                                    </div>
+                                    <span class="text-xl font-bold">{{ summary.totalInstances }}</span>
+                                </div>
+                                <div class="flex items-center justify-between rounded-xl bg-green-50 p-3 dark:bg-green-900/20">
+                                    <div class="flex items-center gap-2">
+                                        <mat-icon class="icon-size-5 text-green-600" svgIcon="heroicons_solid:check-circle"></mat-icon>
+                                        <span class="text-sm">Instancias activas</span>
+                                    </div>
+                                    <span class="text-xl font-bold text-green-700 dark:text-green-400">{{ summary.activeInstances }}</span>
+                                </div>
+                                <div class="flex items-center justify-between rounded-xl p-3" [class]="summary.offlineInstances > 0 ? 'bg-red-50 dark:bg-red-900/20' : 'bg-gray-50 dark:bg-gray-800'">
+                                    <div class="flex items-center gap-2">
+                                        <mat-icon class="icon-size-5" [ngClass]="summary.offlineInstances > 0 ? 'text-red-600' : 'text-gray-500'" svgIcon="heroicons_solid:x-circle"></mat-icon>
+                                        <span class="text-sm">Instancias offline</span>
+                                    </div>
+                                    <span class="text-xl font-bold" [class]="summary.offlineInstances > 0 ? 'text-red-700 dark:text-red-400' : ''">{{ summary.offlineInstances }}</span>
+                                </div>
+                                <div class="flex items-center justify-between rounded-xl p-3" [class]="summary.totalAlerts > 0 ? 'bg-amber-50 dark:bg-amber-900/20' : 'bg-gray-50 dark:bg-gray-800'">
+                                    <div class="flex items-center gap-2">
+                                        <mat-icon class="icon-size-5" [ngClass]="summary.totalAlerts > 0 ? 'text-amber-600' : 'text-gray-500'" svgIcon="heroicons_outline:bell"></mat-icon>
+                                        <span class="text-sm">Alertas activas</span>
+                                    </div>
+                                    <span class="text-xl font-bold" [class]="summary.criticalAlerts > 0 ? 'text-red-700 dark:text-red-400' : ''">{{ summary.totalAlerts }}</span>
+                                </div>
+                                <div class="flex items-center justify-between rounded-xl bg-gray-50 p-3 dark:bg-gray-800">
+                                    <div class="flex items-center gap-2">
+                                        <mat-icon class="icon-size-5 text-gray-600" svgIcon="heroicons_outline:squares-2x2"></mat-icon>
+                                        <span class="text-sm">Workflows activos</span>
+                                    </div>
+                                    <span class="text-xl font-bold">{{ summary.activeWorkflows }}/{{ summary.totalWorkflows }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                <!-- Settings form -->
+                <div class="lg:col-span-2">
+                    <form [formGroup]="form" (ngSubmit)="onSubmit()">
+
+                        <!-- General preferences -->
+                        <div class="bg-card mb-6 rounded-2xl p-6 shadow">
+                            <h2 class="mb-1 text-base font-semibold">Preferencias generales</h2>
+                            <p class="text-secondary mb-5 text-sm">Comportamiento predeterminado del módulo de monitoreo.</p>
+                            <div class="flex flex-col gap-5">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <div class="font-medium">Estado del módulo</div>
+                                        <div class="text-secondary text-sm">Activa o desactiva el módulo de monitoreo globalmente</div>
+                                    </div>
+                                    <mat-slide-toggle formControlName="moduleEnabled" color="primary"></mat-slide-toggle>
+                                </div>
+                                <mat-divider></mat-divider>
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <div class="font-medium">Sincronización automática</div>
+                                        <div class="text-secondary text-sm">Sincronizar instancias automáticamente</div>
+                                    </div>
+                                    <mat-slide-toggle formControlName="autoSync" color="primary"></mat-slide-toggle>
+                                </div>
+                                <mat-form-field [subscriptSizing]="'dynamic'">
+                                    <mat-label>Intervalo de sincronización por defecto (minutos)</mat-label>
+                                    <input matInput type="number" formControlName="defaultSyncIntervalMinutes" />
+                                    @if (form.get('defaultSyncIntervalMinutes')?.hasError('min')) {
+                                        <mat-error>Mínimo 1 minuto</mat-error>
+                                    }
+                                </mat-form-field>
+                                <mat-form-field [subscriptSizing]="'dynamic'">
+                                    <mat-label>Retención de datos (días)</mat-label>
+                                    <input matInput type="number" formControlName="retentionDays" />
+                                </mat-form-field>
+                            </div>
+                        </div>
+
+                        <!-- Alert behavior -->
+                        <div class="bg-card mb-6 rounded-2xl p-6 shadow">
+                            <h2 class="mb-1 text-base font-semibold">Comportamiento de alertas</h2>
+                            <p class="text-secondary mb-5 text-sm">Cuándo generar alertas automáticas.</p>
+                            <div class="flex flex-col gap-4">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <div class="font-medium">Error en workflow</div>
+                                        <div class="text-secondary text-sm">Alerta cuando un workflow falla</div>
+                                    </div>
+                                    <mat-slide-toggle formControlName="alertOnWorkflowError" color="primary"></mat-slide-toggle>
+                                </div>
+                                <mat-divider></mat-divider>
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <div class="font-medium">Instancia offline</div>
+                                        <div class="text-secondary text-sm">Alerta cuando una instancia pierde conexión</div>
+                                    </div>
+                                    <mat-slide-toggle formControlName="alertOnInstanceOffline" color="primary"></mat-slide-toggle>
+                                </div>
+                                <mat-divider></mat-divider>
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <div class="font-medium">Fallo de sincronización</div>
+                                        <div class="text-secondary text-sm">Alerta cuando una sincronización falla</div>
+                                    </div>
+                                    <mat-slide-toggle formControlName="alertOnSyncFailure" color="primary"></mat-slide-toggle>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Notification channels -->
+                        <div class="bg-card mb-6 rounded-2xl p-6 shadow">
+                            <h2 class="mb-1 text-base font-semibold">Canales de notificación</h2>
+                            <p class="text-secondary mb-5 text-sm">Define dónde se enviarán las alertas del sistema.</p>
+                            <div class="flex flex-col gap-5">
+                                <!-- Visual -->
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <div class="font-medium">Alertas visuales en plataforma</div>
+                                        <div class="text-secondary text-sm">Mostrar notificaciones dentro del sistema</div>
+                                    </div>
+                                    <mat-slide-toggle formControlName="visualAlerts" color="primary"></mat-slide-toggle>
+                                </div>
+                                <mat-divider></mat-divider>
+                                <!-- Email -->
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <div class="font-medium">Alertas por email</div>
+                                        <div class="text-secondary text-sm">Enviar alertas por correo electrónico (mock)</div>
+                                    </div>
+                                    <mat-slide-toggle formControlName="emailAlerts" color="primary"></mat-slide-toggle>
+                                </div>
+                                @if (form.get('emailAlerts')?.value) {
+                                    <mat-form-field [subscriptSizing]="'dynamic'">
+                                        <mat-label>Destinatarios (separados por coma)</mat-label>
+                                        <input matInput formControlName="emailRecipients" placeholder="admin@empresa.com, ops@empresa.com" />
+                                    </mat-form-field>
+                                }
+                                <mat-divider></mat-divider>
+                                <!-- Telegram -->
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <div class="font-medium">Alertas por Telegram</div>
+                                        <div class="text-secondary text-sm">Enviar alertas al bot de Telegram (mock)</div>
+                                    </div>
+                                    <mat-slide-toggle formControlName="telegramAlerts" color="primary"></mat-slide-toggle>
+                                </div>
+                                @if (form.get('telegramAlerts')?.value) {
+                                    <mat-form-field [subscriptSizing]="'dynamic'">
+                                        <mat-label>Chat ID de Telegram</mat-label>
+                                        <input matInput formControlName="telegramChatId" placeholder="-1001234567890" />
+                                    </mat-form-field>
+                                }
+                            </div>
+                        </div>
+
+                        <!-- Actions -->
+                        <div class="flex items-center gap-3">
+                            <button mat-flat-button [color]="'primary'" type="submit" [disabled]="isSaving">
+                                @if (isSaving) {
+                                    <mat-progress-spinner [diameter]="18" [mode]="'indeterminate'" class="mr-2"></mat-progress-spinner>
+                                    Guardando...
+                                } @else {
+                                    <mat-icon [svgIcon]="'heroicons_outline:check'"></mat-icon>
+                                    <span class="ml-2">Guardar configuración</span>
+                                }
+                            </button>
+                        </div>
+
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+</div>

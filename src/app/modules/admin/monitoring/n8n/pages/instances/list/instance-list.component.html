@@ -1,0 +1,246 @@
+<div class="flex min-w-0 flex-auto flex-col">
+
+    <!-- Header -->
+    <div class="bg-card flex flex-0 items-center border-b p-6 dark:bg-transparent sm:px-10">
+        <div class="flex flex-auto flex-col">
+            <div class="flex items-center gap-2">
+                <mat-icon class="text-secondary icon-size-5" svgIcon="heroicons_outline:server"></mat-icon>
+                <div class="text-secondary text-sm font-medium">Monitoreo / N8N</div>
+            </div>
+            <h1 class="mt-1 text-3xl font-bold leading-tight tracking-tight">Instancias N8N</h1>
+            <div class="text-secondary mt-1 text-sm">
+                Administra y monitorea las instancias de n8n registradas en el sistema.
+            </div>
+        </div>
+        <a mat-flat-button [color]="'primary'" [routerLink]="['/monitoring/n8n/instances/new']">
+            <mat-icon [svgIcon]="'heroicons_outline:plus'"></mat-icon>
+            <span class="ml-2">Nueva Instancia</span>
+        </a>
+    </div>
+
+    <!-- Main -->
+    <div class="flex-auto p-6 sm:p-10">
+
+        <!-- Toolbar: Search + Filters -->
+        <div class="mb-6 flex flex-wrap items-center gap-3">
+            <!-- Search -->
+            <mat-form-field class="w-full sm:w-72" [subscriptSizing]="'dynamic'">
+                <mat-icon matPrefix [svgIcon]="'heroicons_solid:magnifying-glass'"></mat-icon>
+                <input
+                    matInput
+                    placeholder="Buscar instancias..."
+                    [(ngModel)]="searchQuery"
+                    (ngModelChange)="onSearch($event)"
+                />
+            </mat-form-field>
+
+            <!-- Status filter -->
+            <mat-form-field class="w-44" [subscriptSizing]="'dynamic'">
+                <mat-label>Estado</mat-label>
+                <mat-select [(ngModel)]="filterStatus" (ngModelChange)="onFilterChange()">
+                    <mat-option value="all">Todos</mat-option>
+                    <mat-option value="online">Online</mat-option>
+                    <mat-option value="offline">Offline</mat-option>
+                    <mat-option value="warning">Advertencia</mat-option>
+                    <mat-option value="out-of-sync">Sin sincronizar</mat-option>
+                </mat-select>
+            </mat-form-field>
+
+            <!-- Environment filter -->
+            <mat-form-field class="w-44" [subscriptSizing]="'dynamic'">
+                <mat-label>Ambiente</mat-label>
+                <mat-select [(ngModel)]="filterEnv" (ngModelChange)="onFilterChange()">
+                    <mat-option value="all">Todos</mat-option>
+                    <mat-option value="production">Producción</mat-option>
+                    <mat-option value="qa">QA</mat-option>
+                    <mat-option value="development">Desarrollo</mat-option>
+                </mat-select>
+            </mat-form-field>
+
+            <button mat-icon-button [matTooltip]="'Actualizar'" (click)="refresh()">
+                <mat-icon [svgIcon]="'heroicons_outline:arrow-path'"></mat-icon>
+            </button>
+        </div>
+
+        <!-- Error state -->
+        @if (errorMsg) {
+            <div class="mb-6 flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-4 dark:border-red-800 dark:bg-red-900/20">
+                <mat-icon class="text-red-500" [svgIcon]="'heroicons_outline:exclamation-circle'"></mat-icon>
+                <span class="text-sm text-red-700 dark:text-red-400">{{ errorMsg }}</span>
+            </div>
+        }
+
+        <!-- Loading state -->
+        @if (isLoading) {
+            <div class="flex items-center justify-center py-20">
+                <mat-progress-spinner [diameter]="40" [mode]="'indeterminate'"></mat-progress-spinner>
+            </div>
+        }
+
+        <!-- Table -->
+        @if (!isLoading && instances.length > 0) {
+            <div class="bg-card overflow-hidden rounded-2xl shadow">
+                <table mat-table [dataSource]="instances" class="w-full" [trackBy]="trackById">
+
+                    <!-- Name -->
+                    <ng-container matColumnDef="name">
+                        <th mat-header-cell *matHeaderCellDef class="text-secondary text-sm font-medium">Nombre</th>
+                        <td mat-cell *matCellDef="let row">
+                            <a
+                                class="font-medium leading-none hover:underline"
+                                [routerLink]="['/monitoring/n8n/instances', row.id]"
+                            >{{ row.name }}</a>
+                            <div class="text-secondary mt-0.5 text-xs">{{ row.baseUrl }}</div>
+                        </td>
+                    </ng-container>
+
+                    <!-- Environment -->
+                    <ng-container matColumnDef="environment">
+                        <th mat-header-cell *matHeaderCellDef class="text-secondary text-sm font-medium">Ambiente</th>
+                        <td mat-cell *matCellDef="let row">
+                            <span
+                                class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium"
+                                [ngClass]="getEnvClass(row.environment)"
+                            >{{ getEnvLabel(row.environment) }}</span>
+                        </td>
+                    </ng-container>
+
+                    <!-- Connection status -->
+                    <ng-container matColumnDef="connectionStatus">
+                        <th mat-header-cell *matHeaderCellDef class="text-secondary text-sm font-medium">Conexión</th>
+                        <td mat-cell *matCellDef="let row">
+                            <app-n8n-status-badge [status]="row.connectionStatus"></app-n8n-status-badge>
+                        </td>
+                    </ng-container>
+
+                    <!-- Monitoring active -->
+                    <ng-container matColumnDef="isActive">
+                        <th mat-header-cell *matHeaderCellDef class="text-secondary text-sm font-medium">Monitoreo</th>
+                        <td mat-cell *matCellDef="let row">
+                            @if (row.isActive) {
+                                <span class="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800 dark:bg-green-900 dark:text-green-300">
+                                    <mat-icon class="icon-size-3" svgIcon="heroicons_solid:check-circle"></mat-icon>
+                                    Activo
+                                </span>
+                            } @else {
+                                <span class="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-400">
+                                    <mat-icon class="icon-size-3" svgIcon="heroicons_solid:pause-circle"></mat-icon>
+                                    Inactivo
+                                </span>
+                            }
+                        </td>
+                    </ng-container>
+
+                    <!-- Version -->
+                    <ng-container matColumnDef="n8nVersion">
+                        <th mat-header-cell *matHeaderCellDef class="text-secondary text-sm font-medium">Versión</th>
+                        <td mat-cell *matCellDef="let row">
+                            <span class="text-secondary text-sm">{{ row.n8nVersion }}</span>
+                        </td>
+                    </ng-container>
+
+                    <!-- Last sync -->
+                    <ng-container matColumnDef="lastSyncAt">
+                        <th mat-header-cell *matHeaderCellDef class="text-secondary text-sm font-medium">Última sync</th>
+                        <td mat-cell *matCellDef="let row">
+                            <span class="text-secondary text-sm">
+                                @if (row.lastSyncAt) {
+                                    {{ row.lastSyncAt | date: 'dd/MM/yy HH:mm' }}
+                                } @else {
+                                    Nunca
+                                }
+                            </span>
+                        </td>
+                    </ng-container>
+
+                    <!-- Workflows summary -->
+                    <ng-container matColumnDef="workflows">
+                        <th mat-header-cell *matHeaderCellDef class="text-secondary text-sm font-medium">Workflows</th>
+                        <td mat-cell *matCellDef="let row">
+                            <div class="flex items-center gap-2 text-sm">
+                                <span [matTooltip]="'Total'" class="font-medium">{{ row.totalWorkflows }}</span>
+                                <span class="text-secondary">|</span>
+                                <span [matTooltip]="'Activos'" class="text-green-600 dark:text-green-400">{{ row.activeWorkflows }} ✓</span>
+                                @if (row.errorWorkflows > 0) {
+                                    <span [matTooltip]="'Con errores'" class="text-red-600 dark:text-red-400">{{ row.errorWorkflows }} ✗</span>
+                                }
+                            </div>
+                        </td>
+                    </ng-container>
+
+                    <!-- Actions -->
+                    <ng-container matColumnDef="actions">
+                        <th mat-header-cell *matHeaderCellDef></th>
+                        <td mat-cell *matCellDef="let row">
+                            <div class="flex items-center justify-end gap-1">
+                                <a
+                                    mat-icon-button
+                                    [routerLink]="['/monitoring/n8n/instances', row.id]"
+                                    [matTooltip]="'Ver detalle'"
+                                >
+                                    <mat-icon class="icon-size-5" [svgIcon]="'heroicons_outline:eye'"></mat-icon>
+                                </a>
+                                <a
+                                    mat-icon-button
+                                    [routerLink]="['/monitoring/n8n/instances', row.id, 'edit']"
+                                    [matTooltip]="'Editar'"
+                                >
+                                    <mat-icon class="icon-size-5" [svgIcon]="'heroicons_outline:pencil-square'"></mat-icon>
+                                </a>
+                                <button mat-icon-button [matMenuTriggerFor]="moreMenu">
+                                    <mat-icon class="icon-size-5" [svgIcon]="'heroicons_outline:ellipsis-vertical'"></mat-icon>
+                                </button>
+                                <mat-menu #moreMenu="matMenu">
+                                    <button mat-menu-item (click)="toggleMonitoring(row)">
+                                        <mat-icon [svgIcon]="row.isActive ? 'heroicons_outline:pause' : 'heroicons_outline:play'"></mat-icon>
+                                        <span>{{ row.isActive ? 'Desactivar monitoreo' : 'Activar monitoreo' }}</span>
+                                    </button>
+                                    <button mat-menu-item (click)="deleteInstance(row)" class="text-red-600">
+                                        <mat-icon class="text-red-600" [svgIcon]="'heroicons_outline:trash'"></mat-icon>
+                                        <span>Eliminar instancia</span>
+                                    </button>
+                                </mat-menu>
+                            </div>
+                        </td>
+                    </ng-container>
+
+                    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                    <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="hover:bg-hover"></tr>
+                </table>
+
+                <!-- Paginator -->
+                <mat-paginator
+                    [length]="totalItems"
+                    [pageSize]="pageSize"
+                    [pageIndex]="pageIndex"
+                    [pageSizeOptions]="[5, 10, 25]"
+                    (page)="onPage($event)"
+                    showFirstLastButtons
+                ></mat-paginator>
+            </div>
+        }
+
+        <!-- Empty state -->
+        @if (!isLoading && instances.length === 0 && !errorMsg) {
+            <div class="flex flex-col items-center justify-center py-20">
+                <mat-icon
+                    class="text-hint mb-4 icon-size-20"
+                    [svgIcon]="'heroicons_outline:server'"
+                ></mat-icon>
+                <div class="text-xl font-semibold">Sin instancias registradas</div>
+                <div class="text-secondary mt-1 text-sm">
+                    Registra tu primera instancia de n8n para comenzar el monitoreo.
+                </div>
+                <a
+                    class="mt-6"
+                    mat-flat-button
+                    [color]="'primary'"
+                    [routerLink]="['/monitoring/n8n/instances/new']"
+                >
+                    <mat-icon [svgIcon]="'heroicons_outline:plus'"></mat-icon>
+                    <span class="ml-2">Registrar instancia</span>
+                </a>
+            </div>
+        }
+    </div>
+</div>

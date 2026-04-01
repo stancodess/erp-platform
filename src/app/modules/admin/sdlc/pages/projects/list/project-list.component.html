@@ -1,0 +1,99 @@
+<div class="flex flex-col flex-auto min-w-0">
+
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row flex-0 sm:items-center sm:justify-between p-6 sm:py-8 sm:px-10 border-b bg-card dark:bg-transparent">
+        <div class="flex-auto min-w-0">
+            <h2 class="text-3xl font-extrabold tracking-tight leading-7 truncate">
+                Proyectos SDLC
+            </h2>
+            <div class="flex items-center mt-1 text-secondary">
+                <span class="leading-6 truncate">Lista completa de proyectos y estados del ciclo de vida</span>
+            </div>
+        </div>
+        <div class="flex items-center mt-6 sm:mt-0 sm:ml-4 space-x-3">
+            <button mat-flat-button [color]="'primary'" [routerLink]="['/sdlc/projects/new']">
+                <mat-icon class="icon-size-5" [svgIcon]="'heroicons_solid:plus'"></mat-icon>
+                <span class="ml-2">Nuevo Proyecto</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Main -->
+    <div class="flex-auto p-6 sm:p-10">
+
+        <!-- Search & Filter Area -->
+        <div class="flex items-center justify-between w-full mb-8">
+            <div class="flex-auto min-w-0 max-w-md">
+                <mat-form-field class="fuse-mat-dense fuse-mat-no-subscript w-full" [floatLabel]="'always'">
+                    <mat-icon class="icon-size-5" matPrefix [svgIcon]="'heroicons_solid:magnifying-glass'"></mat-icon>
+                    <input matInput [formControl]="searchInputControl" [placeholder]="'Buscar por nombre, descripción o tenant...'" />
+                </mat-form-field>
+            </div>
+        </div>
+
+        <!-- Grid -->
+        @if (filteredProjects.length > 0) {
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 w-full">
+                @for (project of filteredProjects; track project.id) {
+                    <div 
+                        class="flex flex-col bg-card shadow rounded-2xl overflow-hidden hover:shadow-lg transition-shadow duration-300 cursor-pointer border border-transparent hover:border-primary/20"
+                        [routerLink]="['/sdlc/projects', project.id]">
+                        
+                        <div class="p-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider" 
+                                      [ngClass]="project.methodology === 'agile' ? 'bg-sky-100 text-sky-700 dark:bg-sky-900/30' : 'bg-slate-100 text-slate-700 dark:bg-slate-800'">
+                                    {{ project.methodology }}
+                                </span>
+                                <span class="text-xs font-bold text-hint uppercase tracking-widest">{{ project.tenantId }}</span>
+                            </div>
+
+                            <h4 class="text-xl font-bold leading-6 mb-2 truncate">{{ project.name }}</h4>
+                            <p class="text-sm text-secondary line-clamp-3 h-15 leading-relaxed">{{ project.description }}</p>
+
+                            <div class="mt-6 flex items-center justify-between">
+                                <div class="flex flex-col">
+                                    <span class="text-xs text-hint uppercase font-semibold">Progreso</span>
+                                    <span class="text-sm font-bold">{{ project.overallProgress }}%</span>
+                                </div>
+                                <div class="flex flex-col text-right">
+                                    <span class="text-xs text-hint uppercase font-semibold">Estado</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold" [ngClass]="getStatusClass(project.status)">
+                                        {{ getStatusLabel(project.status) }}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="mt-4 h-1.5 w-full rounded-full bg-gray-100 dark:bg-gray-800">
+                                <div class="h-1.5 rounded-full bg-primary" [style.width.%]="project.overallProgress"></div>
+                            </div>
+                        </div>
+
+                        <div class="mt-auto flex items-center border-t py-3 px-6 bg-gray-50 dark:bg-gray-800/50">
+                            <div class="flex -space-x-2">
+                                @for (memberId of project.teamIds.slice(0, 3); track memberId) {
+                                    <div class="w-7 h-7 rounded-full border-2 border-card bg-gray-300 dark:bg-gray-600 flex items-center justify-center text-[10px] font-bold">
+                                        {{ memberId }}
+                                    </div>
+                                }
+                                @if (project.teamIds.length > 3) {
+                                    <div class="w-7 h-7 rounded-full border-2 border-card bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-[10px] font-bold">
+                                        +{{ project.teamIds.length - 3 }}
+                                    </div>
+                                }
+                            </div>
+                            <span class="ml-auto text-xs font-bold text-primary">VER DETALLE</span>
+                        </div>
+                    </div>
+                }
+            </div>
+        } @else {
+            <div class="flex flex-col items-center justify-center py-20 bg-card rounded-2xl shadow">
+                <mat-icon class="icon-size-24 text-hint" [svgIcon]="'heroicons_outline:magnifying-glass'"></mat-icon>
+                <div class="mt-4 text-2xl font-bold text-secondary">No se encontraron proyectos</div>
+                <div class="text-secondary">Intenta ajustar tu búsqueda.</div>
+            </div>
+        }
+
+    </div>
+</div>

@@ -1,0 +1,123 @@
+<div class="flex flex-auto flex-col min-w-0">
+
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row flex-0 sm:items-center sm:justify-between p-6 sm:py-8 sm:px-10 border-b bg-card dark:bg-transparent">
+        <div class="flex-auto min-w-0">
+            <h2 class="text-3xl font-extrabold tracking-tight leading-7 truncate">
+                Gestión del Ciclo de Vida (SDLC)
+            </h2>
+            <div class="flex items-center mt-1 text-secondary">
+                <mat-icon class="icon-size-5" [svgIcon]="'heroicons_solid:briefcase'"></mat-icon>
+                <span class="ml-1.5 leading-6 truncate">Panel de control de proyectos de software</span>
+            </div>
+        </div>
+        <div class="flex items-center mt-6 sm:mt-0 sm:ml-4 space-x-3">
+            <button mat-flat-button [color]="'primary'" [routerLink]="['/sdlc/projects/new']">
+                <mat-icon class="icon-size-5" [svgIcon]="'heroicons_solid:plus'"></mat-icon>
+                <span class="ml-2">Nuevo Proyecto</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Main -->
+    <div class="flex-auto p-6 sm:p-10">
+        
+        <!-- Summary Stats -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 w-full mb-8">
+            <app-sdlc-metric-widget
+                label="Proyectos Totales"
+                [value]="stats.totalProjects"
+                icon="heroicons_outline:briefcase"
+                iconBgClass="bg-indigo-100 dark:bg-indigo-900/30"
+                iconColorClass="text-indigo-600 dark:text-indigo-400"
+            ></app-sdlc-metric-widget>
+
+            <app-sdlc-metric-widget
+                label="Promedio Avance"
+                [value]="stats.avgCompletion + '%'"
+                icon="heroicons_outline:chart-bar"
+                iconBgClass="bg-blue-100 dark:bg-blue-900/30"
+                iconColorClass="text-blue-600 dark:text-blue-400"
+                [trend]="5"
+            ></app-sdlc-metric-widget>
+
+            <app-sdlc-metric-widget
+                label="Tareas Activas"
+                [value]="stats.activeTasks"
+                icon="heroicons_outline:clipboard-document-list"
+                iconBgClass="bg-amber-100 dark:bg-amber-900/30"
+                iconColorClass="text-amber-600 dark:text-amber-400"
+            ></app-sdlc-metric-widget>
+
+            <app-sdlc-metric-widget
+                label="Proyectos Finalizados"
+                [value]="stats.completedProjects"
+                icon="heroicons_outline:check-circle"
+                iconBgClass="bg-green-100 dark:bg-green-900/30"
+                iconColorClass="text-green-600 dark:text-green-400"
+            ></app-sdlc-metric-widget>
+        </div>
+
+        <!-- Section: Active Projects -->
+        <div class="flex flex-col bg-card shadow rounded-2xl overflow-hidden mb-8">
+            <div class="p-6 border-b flex items-center justify-between">
+                <div>
+                    <h3 class="text-lg font-bold leading-6">Proyectos Recientes</h3>
+                    <p class="text-sm text-secondary">Vista rápida del estado de tus proyectos de software.</p>
+                </div>
+                <button mat-button [color]="'primary'" [routerLink]="['/sdlc/projects']">Ver todos</button>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-gray-50 dark:bg-gray-800/50">
+                            <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-secondary">Proyecto</th>
+                            <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-secondary">Metodología</th>
+                            <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-secondary">Progreso</th>
+                            <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-secondary">Estado</th>
+                            <th class="px-6 py-4"></th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                        @for (project of projects; track project.id) {
+                            <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-colors cursor-pointer" [routerLink]="['/sdlc/projects', project.id]">
+                                <td class="px-6 py-4">
+                                    <div class="flex flex-col">
+                                        <span class="font-bold text-default">{{ project.name }}</span>
+                                        <span class="text-xs text-hint truncate max-w-[250px]">{{ project.description }}</span>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <span class="px-2.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider" 
+                                          [ngClass]="project.methodology === 'agile' ? 'bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-400' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-400'">
+                                        {{ project.methodology }}
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="flex items-center gap-3">
+                                        <div class="flex-auto h-1.5 w-24 rounded-full bg-gray-200 dark:bg-gray-700">
+                                            <div class="h-1.5 rounded-full bg-primary" [style.width.%]="project.overallProgress"></div>
+                                        </div>
+                                        <span class="text-xs font-semibold text-secondary">{{ project.overallProgress }}%</span>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase" [ngClass]="getStatusClass(project.status)">
+                                        {{ getStatusLabel(project.status) }}
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 text-right">
+                                    <button mat-icon-button class="icon-size-8 text-secondary">
+                                        <mat-icon class="icon-size-4" [svgIcon]="'heroicons_mini:chevron-right'"></mat-icon>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+</div>

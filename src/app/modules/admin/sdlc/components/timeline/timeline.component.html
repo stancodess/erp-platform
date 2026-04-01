@@ -1,0 +1,24 @@
+<div class="timeline-container">
+    <div class="timeline-line"></div>
+    @for (stage of stages; track stage.id) {
+        <div class="timeline-item" [ngClass]="{ 'active': isActive(stage.id), 'completed': isCompleted(stage.id) }">
+            <div class="timeline-dot"></div>
+            <div class="timeline-content">
+                <div class="flex items-center justify-between">
+                    <span class="text-sm font-semibold leading-tight text-default">{{ stage.name }}</span>
+                    <span class="text-[10px] font-bold text-hint">{{ getStageProgress(stage.id) }}%</span>
+                </div>
+                <div class="mt-1 text-xs text-secondary leading-normal">
+                    {{ stage.description }}
+                </div>
+                
+                <!-- Progress bar for active stage -->
+                @if (isActive(stage.id)) {
+                    <div class="mt-2 h-1 w-full rounded-full bg-gray-200 dark:bg-gray-700">
+                        <div class="h-1 rounded-full bg-primary transition-all duration-500" [style.width.%]="getStageProgress(stage.id)"></div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>

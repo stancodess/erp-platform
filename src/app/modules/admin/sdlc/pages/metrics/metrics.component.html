@@ -1,0 +1,121 @@
+<div class="flex flex-auto flex-col min-w-0">
+
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row flex-0 sm:items-center sm:justify-between p-6 sm:py-8 sm:px-10 border-b bg-card dark:bg-transparent">
+        <div class="flex-auto min-w-0">
+            <h2 class="text-3xl font-extrabold tracking-tight leading-7 truncate">
+                Indicadores & Productividad
+            </h2>
+            <div class="flex items-center mt-1 text-secondary">
+                <span class="leading-6 truncate">Análisis de rendimiento por persona, proyecto y equipo</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main -->
+    <div class="flex-auto p-6 sm:p-10">
+
+        <!-- Global Summary -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 w-full mb-8">
+            <app-sdlc-metric-widget
+                label="Rendimiento Equipo"
+                [value]="(teamKPIs?.performance || 0) + '%'"
+                icon="heroicons_outline:users"
+                iconBgClass="bg-indigo-100 dark:bg-indigo-900/30"
+                iconColorClass="text-indigo-600 dark:text-indigo-400"
+            ></app-sdlc-metric-widget>
+
+            <app-sdlc-metric-widget
+                label="Promedio Horas / Tarea"
+                [value]="'20.3h'"
+                icon="heroicons_outline:clock"
+                iconBgClass="bg-blue-100 dark:bg-blue-900/30"
+                iconColorClass="text-blue-600 dark:text-blue-400"
+            ></app-sdlc-metric-widget>
+
+            <app-sdlc-metric-widget
+                label="Re-trabajo (QA Reject)"
+                [value]="'8%'"
+                icon="heroicons_outline:arrow-path"
+                iconBgClass="bg-red-100 dark:bg-red-900/30"
+                iconColorClass="text-red-600 dark:text-red-400"
+            ></app-sdlc-metric-widget>
+
+            <app-sdlc-metric-widget
+                label="Bugs en Producción"
+                [value]="'1'"
+                icon="heroicons_outline:bug-ant"
+                iconBgClass="bg-green-100 dark:bg-green-900/30"
+                iconColorClass="text-green-600 dark:text-green-400"
+            ></app-sdlc-metric-widget>
+        </div>
+
+        <!-- Team Member Performance Table -->
+        <div class="flex flex-col bg-card shadow rounded-2xl overflow-hidden mb-8">
+            <div class="p-6 border-b flex items-center justify-between">
+                <div>
+                    <h3 class="text-lg font-bold leading-6">Desempeño Individual</h3>
+                    <p class="text-sm text-secondary">Análisis comparativo de productividad y calidad.</p>
+                </div>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table mat-table [dataSource]="performance" class="w-full text-left">
+                    
+                    <ng-container matColumnDef="name">
+                        <th mat-header-cell *matHeaderCellDef class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-secondary">Miembro</th>
+                        <td mat-cell *matCellDef="let element" class="px-6 py-4">
+                            <span class="font-bold">{{ element.userName }}</span>
+                        </td>
+                    </ng-container>
+
+                    <ng-container matColumnDef="milestone">
+                        <th mat-header-cell *matHeaderCellDef class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-secondary">Cumplimiento Hitos</th>
+                        <td mat-cell *matCellDef="let element" class="px-6 py-4">
+                            <div class="flex items-center gap-2">
+                                <div class="flex-auto h-1 w-16 rounded-full bg-gray-100 dark:bg-gray-800">
+                                    <div class="h-1 rounded-full" [ngClass]="element.milestoneCompliance > 90 ? 'bg-green-500' : 'bg-amber-500'" [style.width.%]="element.milestoneCompliance"></div>
+                                </div>
+                                <span class="text-xs font-semibold">{{ element.milestoneCompliance }}%</span>
+                            </div>
+                        </td>
+                    </ng-container>
+
+                    <ng-container matColumnDef="avgTime">
+                        <th mat-header-cell *matHeaderCellDef class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-secondary">Tiempo Prom.</th>
+                        <td mat-cell *matCellDef="let element" class="px-6 py-4 text-sm">
+                            {{ element.avgTaskCompletionTime }}h
+                        </td>
+                    </ng-container>
+
+                    <ng-container matColumnDef="rework">
+                        <th mat-header-cell *matHeaderCellDef class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-secondary">Re-trabajo (QA)</th>
+                        <td mat-cell *matCellDef="let element" class="px-6 py-4 text-sm font-bold" [ngClass]="element.reworkCount > 2 ? 'text-red-600' : 'text-green-600'">
+                            {{ element.reworkCount }}
+                        </td>
+                    </ng-container>
+
+                    <ng-container matColumnDef="bugs">
+                        <th mat-header-cell *matHeaderCellDef class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-secondary">Bugs Prod.</th>
+                        <td mat-cell *matCellDef="let element" class="px-6 py-4 text-sm font-bold">
+                            {{ element.bugsInProduction }}
+                        </td>
+                    </ng-container>
+
+                    <ng-container matColumnDef="score">
+                        <th mat-header-cell *matHeaderCellDef class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-secondary">Score General</th>
+                        <td mat-cell *matCellDef="let element" class="px-6 py-4">
+                            <span class="px-2 py-1 rounded bg-indigo-50 text-indigo-700 dark:bg-indigo-900/10 dark:text-indigo-400 text-xs font-bold ring-1 ring-inset ring-indigo-700/10">
+                                {{ element.productivityScore }}/100
+                            </span>
+                        </td>
+                    </ng-container>
+
+                    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                    <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-colors"></tr>
+                </table>
+            </div>
+        </div>
+
+    </div>
+</div>

@@ -1,0 +1,185 @@
+<div class="flex min-w-0 flex-auto flex-col">
+
+    @if (isLoading) {
+        <div class="flex flex-auto items-center justify-center py-20">
+            <mat-progress-spinner [diameter]="40" [mode]="'indeterminate'"></mat-progress-spinner>
+        </div>
+    }
+
+    @if (!isLoading && workflow) {
+
+        <!-- Header -->
+        <div class="bg-card flex flex-0 flex-wrap items-start gap-4 border-b p-6 dark:bg-transparent sm:px-10">
+            <div class="flex flex-auto flex-col">
+                <div class="flex items-center gap-2">
+                    <a class="text-secondary hover:text-default text-sm" [routerLink]="['/monitoring/n8n/instances']">Instancias</a>
+                    <mat-icon class="text-secondary icon-size-4" svgIcon="heroicons_solid:chevron-right"></mat-icon>
+                    <a class="text-secondary hover:text-default text-sm" [routerLink]="['/monitoring/n8n/instances', workflow.instanceId]">{{ getInstanceName() }}</a>
+                    <mat-icon class="text-secondary icon-size-4" svgIcon="heroicons_solid:chevron-right"></mat-icon>
+                    <span class="text-secondary text-sm">Workflow</span>
+                </div>
+                <div class="mt-1 flex items-center gap-3">
+                    <h1 class="text-3xl font-bold leading-tight tracking-tight">{{ workflow.name }}</h1>
+                    <span
+                        class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium"
+                        [ngClass]="getStatusClass()"
+                    >{{ getStatusLabel() }}</span>
+                </div>
+                <div class="text-secondary mt-1 text-sm">{{ getInstanceName() }} · {{ getInstanceEnvLabel() }}</div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button
+                    mat-stroked-button
+                    [disabled]="isRetrying || workflow.status !== 'error'"
+                    (click)="retryExecution()"
+                    [matTooltip]="workflow.status !== 'error' ? 'Solo disponible para workflows con errores' : ''"
+                >
+                    @if (isRetrying) {
+                        <mat-progress-spinner [diameter]="16" [mode]="'indeterminate'" class="mr-2"></mat-progress-spinner>
+                        Ejecutando...
+                    } @else {
+                        <mat-icon [svgIcon]="'heroicons_outline:arrow-path'"></mat-icon>
+                        <span class="ml-2">Reintentar</span>
+                    }
+                </button>
+                <button
+                    mat-flat-button
+                    [color]="workflow.isActive ? 'warn' : 'primary'"
+                    [disabled]="isToggling"
+                    (click)="toggleWorkflow()"
+                >
+                    <mat-icon [svgIcon]="workflow.isActive ? 'heroicons_outline:pause' : 'heroicons_outline:play'"></mat-icon>
+                    <span class="ml-2">{{ workflow.isActive ? 'Desactivar' : 'Activar' }}</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="flex-auto p-6 sm:p-10">
+
+            <!-- Metrics row -->
+            <div class="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+                <div class="bg-card flex flex-col rounded-2xl p-4 shadow">
+                    <div class="text-secondary text-xs">Total ejecuciones</div>
+                    <div class="text-2xl font-bold">{{ workflow.totalExecutions }}</div>
+                </div>
+                <div class="bg-card flex flex-col rounded-2xl p-4 shadow">
+                    <div class="text-secondary text-xs">Exitosas</div>
+                    <div class="text-2xl font-bold text-green-600 dark:text-green-400">{{ workflow.successfulExecutions }}</div>
+                </div>
+                <div class="bg-card flex flex-col rounded-2xl p-4 shadow">
+                    <div class="text-secondary text-xs">Fallidas</div>
+                    <div class="text-2xl font-bold text-red-600 dark:text-red-400">{{ workflow.failedExecutions }}</div>
+                </div>
+                <div class="bg-card flex flex-col rounded-2xl p-4 shadow">
+                    <div class="text-secondary text-xs">% Éxito</div>
+                    <div class="text-2xl font-bold">{{ getSuccessRate() | percent: '1.0-0' }}</div>
+                </div>
+                <div class="bg-card flex flex-col rounded-2xl p-4 shadow">
+                    <div class="text-secondary text-xs">Duración prom.</div>
+                    <div class="text-2xl font-bold">{{ formatDuration(workflow.avgDurationMs) }}</div>
+                </div>
+                <div class="bg-card flex flex-col rounded-2xl p-4 shadow">
+                    <div class="text-secondary text-xs">Errores recientes</div>
+                    <div class="text-2xl font-bold" [ngClass]="workflow.recentErrors > 0 ? 'text-red-600 dark:text-red-400' : ''">
+                        {{ workflow.recentErrors }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+
+                <!-- Execution history -->
+                <div class="bg-card col-span-2 rounded-2xl p-6 shadow">
+                    <h2 class="mb-4 font-semibold">Historial de ejecuciones</h2>
+                    @if (executions.length === 0) {
+                        <div class="flex flex-col items-center py-8 text-center">
+                            <mat-icon class="text-hint icon-size-10 mb-2" svgIcon="heroicons_outline:clock"></mat-icon>
+                            <div class="text-secondary text-sm">Sin ejecuciones registradas</div>
+                        </div>
+                    }
+                    <div class="flex flex-col gap-2">
+                        @for (exec of executions; track exec.id) {
+                            <div class="flex items-center gap-4 rounded-xl border border-gray-100 p-3 dark:border-gray-700">
+                                <span
+                                    class="inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium"
+                                    [ngClass]="getExecStatusClass(exec.status)"
+                                >
+                                    {{ exec.status | titlecase }}
+                                </span>
+                                <div class="min-w-0 flex-auto text-sm">
+                                    <div>{{ exec.startedAt | date: 'dd/MM/yyyy HH:mm:ss' }}</div>
+                                    @if (exec.errorMessage) {
+                                        <div class="text-secondary mt-0.5 truncate text-xs text-red-600 dark:text-red-400">
+                                            {{ exec.errorMessage }}
+                                        </div>
+                                    }
+                                </div>
+                                <div class="text-secondary shrink-0 text-xs">{{ formatDuration(exec.durationMs) }}</div>
+                                @if (exec.retryCount > 0) {
+                                    <span class="text-secondary shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-xs dark:bg-gray-800">
+                                        Reintento #{{ exec.retryCount }}
+                                    </span>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- Workflow info + recommendations -->
+                <div class="flex flex-col gap-6">
+
+                    <!-- Info -->
+                    <div class="bg-card rounded-2xl p-6 shadow">
+                        <h2 class="mb-4 font-semibold">Información</h2>
+                        <div class="flex flex-col gap-3 text-sm">
+                            <div class="flex justify-between">
+                                <span class="text-secondary">Creado por</span>
+                                <span class="font-medium truncate ml-2">{{ workflow.createdBy }}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-secondary">Creado</span>
+                                <span>{{ workflow.createdAt | date: 'dd/MM/yy' }}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-secondary">Actualizado</span>
+                                <span>{{ workflow.updatedAt | date: 'dd/MM/yy' }}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-secondary">Última ejecución</span>
+                                <span>{{ workflow.lastExecutionAt | date: 'dd/MM HH:mm' }}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-secondary">Estado último</span>
+                                <span
+                                    class="rounded-full px-2 py-0.5 text-xs font-medium"
+                                    [ngClass]="getExecStatusClass(workflow.lastExecutionStatus ?? '')"
+                                >{{ workflow.lastExecutionStatus | titlecase }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recommendations -->
+                    <div class="bg-card rounded-2xl p-6 shadow">
+                        <h2 class="mb-4 font-semibold">Observaciones del monitoreo</h2>
+                        @if (workflow.status === 'error') {
+                            <div class="flex items-start gap-2 rounded-xl bg-red-50 p-3 text-sm dark:bg-red-900/20">
+                                <mat-icon class="mt-0.5 icon-size-4 shrink-0 text-red-600" svgIcon="heroicons_solid:exclamation-triangle"></mat-icon>
+                                <p class="text-red-700 dark:text-red-400">Este workflow presenta errores recurrentes. Se recomienda revisar la configuración de nodos y las credenciales de integración.</p>
+                            </div>
+                        } @else if (workflow.status === 'inactive') {
+                            <div class="flex items-start gap-2 rounded-xl bg-gray-50 p-3 text-sm dark:bg-gray-800">
+                                <mat-icon class="mt-0.5 icon-size-4 shrink-0 text-gray-500" svgIcon="heroicons_solid:information-circle"></mat-icon>
+                                <p class="text-secondary">El workflow está inactivo. Si se planea usarlo, actívalo y verifica que los triggers estén configurados correctamente.</p>
+                            </div>
+                        } @else {
+                            <div class="flex items-start gap-2 rounded-xl bg-green-50 p-3 text-sm dark:bg-green-900/20">
+                                <mat-icon class="mt-0.5 icon-size-4 shrink-0 text-green-600" svgIcon="heroicons_solid:check-circle"></mat-icon>
+                                <p class="text-green-700 dark:text-green-400">El workflow opera dentro de los parámetros normales. Sin observaciones críticas.</p>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

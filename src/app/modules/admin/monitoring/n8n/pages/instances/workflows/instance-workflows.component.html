@@ -1,0 +1,104 @@
+<!-- Toolbar -->
+<div class="mb-4 flex flex-wrap items-center gap-3">
+    <mat-form-field class="w-full sm:w-64" [subscriptSizing]="'dynamic'">
+        <mat-icon matPrefix [svgIcon]="'heroicons_solid:magnifying-glass'"></mat-icon>
+        <input matInput placeholder="Buscar workflows..." [(ngModel)]="searchQuery" (ngModelChange)="load()" />
+    </mat-form-field>
+    <mat-form-field class="w-40" [subscriptSizing]="'dynamic'">
+        <mat-label>Estado</mat-label>
+        <mat-select [(ngModel)]="filterStatus" (ngModelChange)="load()">
+            <mat-option value="all">Todos</mat-option>
+            <mat-option value="active">Activos</mat-option>
+            <mat-option value="inactive">Inactivos</mat-option>
+            <mat-option value="error">Con errores</mat-option>
+        </mat-select>
+    </mat-form-field>
+    <button mat-icon-button [matTooltip]="'Actualizar'" (click)="load()">
+        <mat-icon [svgIcon]="'heroicons_outline:arrow-path'"></mat-icon>
+    </button>
+</div>
+
+<!-- Loading -->
+@if (isLoading) {
+    <div class="flex justify-center py-10">
+        <mat-progress-spinner [diameter]="36" [mode]="'indeterminate'"></mat-progress-spinner>
+    </div>
+}
+
+<!-- List -->
+@if (!isLoading && workflows.length > 0) {
+    <div class="flex flex-col gap-3">
+        @for (wf of workflows; track wf.id) {
+            <div class="flex items-center gap-4 rounded-xl border border-gray-200 p-4 dark:border-gray-700">
+
+                <!-- Status icon -->
+                <div
+                    class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+                    [ngClass]="wf.status === 'active'
+                        ? 'bg-green-100 dark:bg-green-900'
+                        : wf.status === 'error'
+                        ? 'bg-red-100 dark:bg-red-900'
+                        : 'bg-gray-100 dark:bg-gray-800'"
+                >
+                    <mat-icon
+                        class="icon-size-4"
+                        [ngClass]="wf.status === 'active' ? 'text-green-600' : wf.status === 'error' ? 'text-red-600' : 'text-gray-500'"
+                        [svgIcon]="getStatusIcon(wf.status)"
+                    ></mat-icon>
+                </div>
+
+                <!-- Info -->
+                <div class="min-w-0 flex-auto">
+                    <div class="flex items-center gap-2">
+                        <span class="truncate font-medium leading-none">{{ wf.name }}</span>
+                        <span
+                            class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium"
+                            [ngClass]="getStatusClass(wf.status)"
+                        >{{ getStatusLabel(wf.status) }}</span>
+                    </div>
+                    <div class="text-secondary mt-1 flex flex-wrap items-center gap-3 text-xs">
+                        <span>{{ wf.totalExecutions }} ejecuciones</span>
+                        @if (wf.recentErrors > 0) {
+                            <span class="text-red-600 dark:text-red-400">{{ wf.recentErrors }} errores recientes</span>
+                        }
+                        <span>Duración promedio: {{ formatDuration(wf.avgDurationMs) }}</span>
+                        @if (wf.lastExecutionAt) {
+                            <span>Última: {{ wf.lastExecutionAt | date: 'dd/MM HH:mm' }}</span>
+                        }
+                        <span>Por: {{ wf.createdBy }}</span>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="flex shrink-0 items-center gap-1">
+                    <button
+                        mat-icon-button
+                        [matTooltip]="wf.isActive ? 'Desactivar' : 'Activar'"
+                        (click)="toggleWorkflow(wf)"
+                    >
+                        <mat-icon
+                            class="icon-size-5"
+                            [svgIcon]="wf.isActive ? 'heroicons_outline:pause' : 'heroicons_outline:play'"
+                        ></mat-icon>
+                    </button>
+                    <a
+                        mat-icon-button
+                        [routerLink]="['/monitoring/n8n/workflows', wf.id]"
+                        [matTooltip]="'Ver detalle'"
+                    >
+                        <mat-icon class="icon-size-5" [svgIcon]="'heroicons_outline:arrow-top-right-on-square'"></mat-icon>
+                    </a>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<!-- Empty state -->
+@if (!isLoading && workflows.length === 0) {
+    <div class="flex flex-col items-center justify-center py-14">
+        <mat-icon class="text-hint icon-size-14 mb-3" [svgIcon]="'heroicons_outline:squares-2x2'"></mat-icon>
+        <div class="font-semibold">Sin workflows</div>
+        <div class="text-secondary mt-1 text-sm">No se encontraron workflows con los filtros actuales.</div>
+    </div>
+}

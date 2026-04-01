@@ -1,0 +1,78 @@
+<div class="kanban-container h-full" cdkDropListGroup>
+    @for (column of columns; track column.id) {
+        <div class="kanban-column shrink-0">
+            <div class="kanban-header">
+                <span class="text-sm font-semibold uppercase tracking-wider text-secondary">{{ column.title }}</span>
+                <span class="rounded bg-gray-200 px-2 py-0.5 text-xs font-bold text-gray-600 dark:bg-gray-700 dark:text-gray-400">
+                    {{ column.items.length }}
+                </span>
+            </div>
+
+            <div
+                class="kanban-list flex flex-col gap-3 min-h-[100px]"
+                cdkDropList
+                [cdkDropListData]="column.items"
+                (cdkDropListDropped)="drop($event, column.id)">
+                
+                @for (item of column.items; track item.id) {
+                    <div class="kanban-card group border border-gray-200 dark:border-gray-700" cdkDrag>
+                        <div class="flex flex-col gap-2">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="flex flex-wrap gap-1">
+                                    <span class="rounded bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-sky-700 dark:bg-sky-900/30 dark:text-sky-400 uppercase">
+                                        {{ item.type }}
+                                    </span>
+                                    @if(item.role) {
+                                        <span class="role-badge" [ngClass]="getRoleClass(item.role)">
+                                            {{ getRoleLabel(item.role) }}
+                                        </span>
+                                    }
+                                    @if(item.dependsOnId) {
+                                        <mat-icon 
+                                            class="icon-size-3.5 text-amber-500 animate-pulse" 
+                                            [svgIcon]="'heroicons_outline:link'"
+                                            [matTooltip]="'Esta tarea tiene una dependencia predecesora'"></mat-icon>
+                                    }
+                                </div>
+                                <span class="priority-badge shrink-0" [ngClass]="getPriorityClass(item.priority)">
+                                    {{ getPriorityLabel(item.priority) }}
+                                </span>
+                            </div>
+
+                            <div class="text-sm font-semibold leading-snug group-hover:text-primary transition-colors line-clamp-2">
+                                {{ item.title }}
+                            </div>
+
+                            @if(item.startDate || item.endDate) {
+                                <div class="flex items-center gap-1.5 text-[10px] bg-gray-50 dark:bg-gray-800/50 p-1.5 rounded border border-gray-100 dark:border-gray-700">
+                                    <mat-icon class="icon-size-3.5 text-hint" [svgIcon]="'heroicons_outline:calendar'"></mat-icon>
+                                    <span class="text-secondary font-medium">
+                                        {{ item.startDate | date:'dd/MM' }} @if(item.endDate) { - {{ item.endDate | date:'dd/MM' }} }
+                                    </span>
+                                </div>
+                            }
+
+                            <p class="mt-1 line-clamp-2 text-xs text-secondary leading-normal">
+                                {{ item.description }}
+                            </p>
+
+                            <div class="mt-2 flex items-center justify-between border-t border-gray-100 pt-2 dark:border-gray-800">
+                                <div class="flex items-center gap-1 text-[10px] text-hint">
+                                    <mat-icon class="icon-size-3" [svgIcon]="'heroicons_outline:clock'"></mat-icon>
+                                    <span>{{ item.estimateHours }}h</span>
+                                </div>
+                                
+                                <div class="flex items-center gap-2">
+                                    <span class="text-[10px] font-medium text-secondary truncate max-w-[80px]">{{ item.assignedTo }}</span>
+                                    <div class="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary border border-primary/20">
+                                        {{ item.assignedTo.substring(0, 1).toUpperCase() }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>

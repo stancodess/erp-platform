@@ -1,0 +1,146 @@
+<div class="flex flex-auto flex-col min-w-0">
+
+    <!-- Header -->
+    <div class="flex flex-0 items-center justify-between p-6 sm:py-8 sm:px-10 border-b bg-card dark:bg-transparent">
+        <div class="flex-auto min-w-0">
+            <div class="flex items-center gap-2 mb-1">
+                <a class="text-secondary hover:text-default text-sm font-medium" [routerLink]="['/sdlc/projects']">Proyectos SDLC</a>
+                <mat-icon class="text-secondary icon-size-4" svgIcon="heroicons_solid:chevron-right"></mat-icon>
+                <span class="text-secondary text-sm font-medium truncate">{{ isEdit ? 'Editar Proyecto' : 'Nuevo Proyecto' }}</span>
+            </div>
+            <h1 class="text-3xl font-extrabold tracking-tight leading-7 truncate">
+                {{ isEdit ? 'Editar Proyecto' : 'Registrar Nuevo Proyecto' }}
+            </h1>
+        </div>
+    </div>
+
+    <!-- Main -->
+    <div class="flex-auto p-6 sm:p-10">
+        <div class="max-w-3xl bg-card shadow rounded-2xl overflow-hidden">
+            <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col p-8 gap-8">
+                
+                <h3 class="text-lg font-bold">Configuración General</h3>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <!-- Project Name -->
+                    <mat-form-field class="sm:col-span-2">
+                        <mat-label>Nombre del proyecto</mat-label>
+                        <input matInput formControlName="name" placeholder="Ej. ERP - Punto de Venta v2" />
+                        <mat-icon matSuffix [svgIcon]="'heroicons_outline:briefcase'"></mat-icon>
+                        @if (form.get('name')?.hasError('required')) {
+                            <mat-error>El nombre es obligatorio</mat-error>
+                        }
+                    </mat-form-field>
+
+                    <!-- Description -->
+                    <mat-form-field class="sm:col-span-2">
+                        <mat-label>Descripción / Objetivos</mat-label>
+                        <textarea matInput formControlName="description" rows="3" placeholder="Describe brevemente el alcance del proyecto..."></textarea>
+                        @if (form.get('description')?.hasError('required')) {
+                            <mat-error>La descripción es obligatoria</mat-error>
+                        }
+                    </mat-form-field>
+
+                    <!-- Methodology -->
+                    <mat-form-field>
+                        <mat-label>Metodología</mat-label>
+                        <mat-select formControlName="methodology">
+                            @for (item of methodologies; track item.value) {
+                                <mat-option [value]="item.value">{{ item.label }}</mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+
+                    <!-- Status -->
+                    <mat-form-field>
+                        <mat-label>Estado Inicial</mat-label>
+                        <mat-select formControlName="status">
+                            @for (item of statuses; track item.value) {
+                                <mat-option [value]="item.value">{{ item.label }}</mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+
+                    <!-- Manager -->
+                    <mat-form-field>
+                        <mat-label>Responsable General</mat-label>
+                        <mat-select formControlName="managerId">
+                            @for (member of members$; track member.id) {
+                                <mat-option [value]="member.id">{{ member.name }}</mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+
+                    <!-- Analyst -->
+                    <mat-form-field>
+                        <mat-label>Analista Responsable</mat-label>
+                        <mat-select formControlName="analystId">
+                            @for (member of members$; track member.id) {
+                                <mat-option [value]="member.id">{{ member.name }}</mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+
+                    <!-- Lead Dev -->
+                    <mat-form-field>
+                        <mat-label>Líder de Desarrollo</mat-label>
+                        <mat-select formControlName="leadDevId">
+                            @for (member of members$; track member.id) {
+                                <mat-option [value]="member.id">{{ member.name }}</mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+
+                    <!-- Lead QA -->
+                    <mat-form-field>
+                        <mat-label>Líder de QA</mat-label>
+                        <mat-select formControlName="qaId">
+                            @for (member of members$; track member.id) {
+                                <mat-option [value]="member.id">{{ member.name }}</mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+
+                    <!-- Tenant ID -->
+                    <mat-form-field class="sm:col-span-2">
+                        <mat-label>Cliente / Tenant (ID)</mat-label>
+                        <input matInput formControlName="tenantId" placeholder="Ej. empresa-cliente-corp" />
+                    </mat-form-field>
+
+                    <h3 class="text-lg font-bold sm:col-span-2 mt-4 border-t pt-8 text-primary">Documentación Técnica Inicial</h3>
+
+                    <!-- Analysis Doc -->
+                    <mat-form-field class="sm:col-span-2">
+                        <mat-label>Análisis Funcional / Técnico</mat-label>
+                        <textarea matInput formControlName="analysisDoc" rows="4" placeholder="Ingresa los hallazgos del levantamiento..."></textarea>
+                    </mat-form-field>
+
+                    <!-- Design Doc -->
+                    <mat-form-field class="sm:col-span-2">
+                        <mat-label>Diseño de Arquitectura</mat-label>
+                        <textarea matInput formControlName="designDoc" rows="4" placeholder="Describe la estructura o componentes..."></textarea>
+                    </mat-form-field>
+
+                    <!-- Initial Progress for Edit -->
+                    @if (isEdit) {
+                        <mat-form-field class="sm:col-span-2">
+                            <mat-label>Progreso General (%)</mat-label>
+                            <input matInput type="number" formControlName="overallProgress" min="0" max="100" />
+                        </mat-form-field>
+                    }
+                </div>
+
+                <div class="flex items-center gap-4 mt-4 justify-end border-t pt-8">
+                    <a mat-button [routerLink]="['/sdlc/projects']">Cancelar</a>
+                    <button mat-flat-button [color]="'primary'" type="submit" [disabled]="isSaving">
+                        @if (isSaving) {
+                            <span>Guardando...</span>
+                        } @else {
+                            <span>{{ isEdit ? 'Guardar Cambios' : 'Crear Proyecto' }}</span>
+                        }
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
